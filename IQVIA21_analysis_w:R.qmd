@@ -34,6 +34,12 @@ usage <- usage %>%
 usage_full <- read_csv("Q.usage_with age.csv")
 usage_full <- usage_full %>%
   filter_at(vars(antibiotic_name, patient_age, provider_description), all_vars(!is.na(.)))
+usage_full <- usage_full %>%
+  left_join(
+    patient_demographics %>%
+      distinct(unifm_prod_nm, usc_lvl3_desc),
+    by = c("antibiotic_name" = "unifm_prod_nm")
+  )
 
 
 RX <- read_csv("RX_updated.csv")
@@ -263,40 +269,79 @@ patient_demographics %>%
 ```
 
 # Usage
-
+## !!make top prescribed specialties for each category
 ```{r}
-#hide) trial plots for novel visualization formats
-#Faceted Heatmap by Dosage Form
-#helped by AI
-usage %>%
-  filter(antibiotic_name == antnfct_systemic)%>%
-ggplot(aes(provider_description,
-           antibiotic_name,
-           fill = count)) +
-  geom_tile() +
-  facet_wrap(~ dosage_form) +
-  scale_fill_gradient(low = "yellow", high = "red")+
-  theme_minimal() +
-  theme(
-    axis.text.x = element_text(angle = 90)
-  )
-```
+top_spcl <- usage_full %>%
+  filter(usc_lvl3_desc == "ANTNFCT SYSTEMIC, OTHER") %>%
+  group_by(provider_description) %>%
+  summarise(count = sum(count)) %>%
+  arrange(desc(count)) %>%
+  slice_head(n=10)
+antnfct_systemic_spcl<-top_spcl$provider_description
 
-```{r}
-#hide
-#bubble
-usage %>%
-  filter(antibiotic_name == antnfct_systemic)%>%
-ggplot(aes(provider_description,
-           antibiotic_name,
-           size = count,
-           color = dosage_form)) +
-  geom_point(alpha = .7) +
-  scale_size(range = c(3, 9)) +
-  theme_minimal() +
-  theme(
-    axis.text.x = element_text(angle = 90)
-  )
+
+
+top_spcl <- usage_full %>%
+  filter(usc_lvl3_desc == "ANTNFCT, BROAD/MEDIUM SPECTRUM") %>%
+  group_by(provider_description) %>%
+  summarise(count = sum(count)) %>%
+  arrange(desc(count)) %>%
+  slice_head(n=10)
+antnfct_broad_spcl<-top_spcl$provider_description
+
+
+top_spcl <- usage_full %>%
+  filter(usc_lvl3_desc == "B-LACTAM, INCREASED ACTIVITY") %>%
+  group_by(provider_description) %>%
+  summarise(count = sum(count)) %>%
+  arrange(desc(count)) %>%
+  slice_head(n=10)
+b_lactam_spcl<-top_spcl$provider_description
+
+
+top_spcl <- usage_full %>%
+  filter(usc_lvl3_desc == "OPHTHALMIC ANTI-INFECTIVES") %>%
+  group_by(provider_description) %>%
+  summarise(count = sum(count)) %>%
+  arrange(desc(count)) %>%
+  slice_head(n=10)
+ophthalmic_spcl<-top_spcl$provider_description
+
+
+top_spcl <- usage_full %>%
+  filter(usc_lvl3_desc == "OTIC ANTI-INFECTIVES") %>%
+  group_by(provider_description) %>%
+  summarise(count = sum(count)) %>%
+  arrange(desc(count)) %>%
+  slice_head(n=10)
+otic_spcl<-top_spcl$provider_description
+
+
+top_spcl <- usage_full %>%
+  filter(usc_lvl3_desc == "OXAZOLIDINONES") %>%
+  group_by(provider_description) %>%
+  summarise(count = sum(count)) %>%
+  arrange(desc(count)) %>%
+  slice_head(n=10)
+oxazolidinones_spcl<-top_spcl$provider_description
+
+
+top_spcl <- usage_full %>%
+  filter(usc_lvl3_desc == "SULFONAMIDES & TRIMETHOPRIM") %>%
+  group_by(provider_description) %>%
+  summarise(count = sum(count)) %>%
+  arrange(desc(count)) %>%
+  slice_head(n=10)
+sulf_trim_spcl<-top_spcl$provider_description
+
+
+top_spcl <- usage_full %>%
+  filter(usc_lvl3_desc == "VAGINAL ANTI-INFECTIVES") %>%
+  group_by(provider_description) %>%
+  summarise(count = sum(count)) %>%
+  arrange(desc(count)) %>%
+  slice_head(n=10)
+vaginal_spcl<-top_spcl$provider_description
 ```
 
 ## Bar graphs: Distribution of Prescriptions by Provider (general)
@@ -1066,100 +1111,179 @@ payment<- payment %>%
 
 ```{r}
 payment %>%
-  filter(usc_lvl3_desc=="ANTNFCT, BROAD/MEDIUM SPECTRUM",
+  filter(unifm_prod_nm %in% antnfct_broad,
          !is.na(cust_prc_outlier))%>%
-  group_by(unifm_prod_nm)%>%
-  mutate(num=n())%>%
-  filter(num>100)%>%
-  ungroup()%>%
   ggplot(aes(x=unifm_prod_nm, fill=unifm_prod_nm))+
   geom_bar()+
   facet_wrap(~insurance_type)+
   coord_flip()+
   labs(title="Prescription Count by Insurer Type",
-      subtitle="ANTNFCT, BROAD/MEDIUM SPECTRUM")+
-  theme(legend.position = "none")
+      subtitle="ANTNFCT, BROAD/MEDIUM SPECTRUM",
+      x="Antibiotics",
+       y="Prescription count")+
+  theme(legend.position = "none",
+        strip.text = element_text(size = 5),
+         axis.text = element_text(size = 7))
+
 
 payment %>%
-  filter(usc_lvl3_desc=="ANTNFCT, BROAD/MEDIUM SPECTRUM",
-         !is.na(cust_prc_outlier))%>%
-  group_by(unifm_prod_nm)%>%
-  mutate(num=n())%>%
-  filter(num>100)%>%
-  ungroup()%>%
-  ggplot(aes(x=unifm_prod_nm, y=pat_share, color=unifm_prod_nm))+
-  geom_boxplot()+
-  facet_wrap(~insurance_type)+
-  coord_flip()+
+  filter(unifm_prod_nm %in% antnfct_broad,
+         pri_spcl_desc %in% antnfct_broad_spcl,
+         !is.na(cust_prc_outlier)) %>%
+  ggplot(aes(x = unifm_prod_nm, y = pat_share,
+             color = unifm_prod_nm)) +
+  geom_boxplot() +
+  facet_wrap(~pri_spcl_desc) +
+  coord_flip() +
   labs(title="Percentage of Patient Share",
-      subtitle="ANTNFCT, BROAD/MEDIUM SPECTRUM")+
-  theme(legend.position = "none")
+       subtitle="ANTNFCT, BROAD/MEDIUM SPECTRUM",
+       x="Antibiotics",
+       y="%Patient Share")+
+  theme(legend.position = "none",
+        strip.text = element_text(size = 5),
+         axis.text = element_text(size = 7))
+
 ```
 
 ```{r}
 payment %>%
-  filter(usc_lvl3_desc=="B-LACTAM, INCREASED ACTIVITY",
+  filter(unifm_prod_nm %in% b_lactam,
          !is.na(cust_prc_outlier))%>%
-  group_by(unifm_prod_nm)%>%
-  mutate(num=n())%>%
-  filter(num>100)%>%
-  ungroup()%>%
   ggplot(aes(x=unifm_prod_nm, fill=unifm_prod_nm))+
   geom_bar()+
   facet_wrap(~insurance_type)+
-  labs(title="Prescription Count by Insurer Type",
-       subtitle="B-LACTAM, INCREASED ACTIVITY")+
   coord_flip()+
-  theme(legend.position = "none")
+  labs(title="Prescription Count by Insurer Type",
+      subtitle="B-LACTAM, INCREASED ACTIVITY",
+      x="Antibiotics",
+       y="Prescription count")+
+  theme(legend.position = "none",
+        strip.text = element_text(size = 5),
+         axis.text = element_text(size = 7))
+
 
 payment %>%
-  filter(usc_lvl3_desc=="B-LACTAM, INCREASED ACTIVITY",
-         !is.na(cust_prc_outlier))%>%
-  group_by(unifm_prod_nm)%>%
-  mutate(num=n())%>%
-  filter(num>100)%>%
-  ungroup()%>%
-  ggplot(aes(x=unifm_prod_nm, y=pat_share, color=unifm_prod_nm))+
-  geom_boxplot()+
-  facet_wrap(~insurance_type)+
+  filter(unifm_prod_nm %in% b_lactam,
+         pri_spcl_desc %in% b_lactam_spcl,
+         !is.na(cust_prc_outlier)) %>%
+  ggplot(aes(x = unifm_prod_nm, y = pat_share,
+             color = unifm_prod_nm)) +
+  geom_boxplot() +
+  facet_wrap(~pri_spcl_desc) +
+  coord_flip() +
   labs(title="Percentage of Patient Share",
-       subtitle="B-LACTAM, INCREASED ACTIVITY")+
-  coord_flip()+
-  theme(legend.position = "none")
+       subtitle="B-LACTAM, INCREASED ACTIVITY",
+       x="Antibiotics",
+       y="%Patient Share")+
+  theme(legend.position = "none",
+        strip.text = element_text(size = 5),
+         axis.text = element_text(size = 7))
 ```
 
 ```{r}
 payment %>%
-  filter(usc_lvl3_desc=="SULFONAMIDES & TRIMETHOPRIM",
+  filter(unifm_prod_nm %in% sulf_trim,
          !is.na(cust_prc_outlier))%>%
-  group_by(unifm_prod_nm)%>%
-  mutate(num=n())%>%
-  filter(num>100)%>%
-  ungroup()%>%
   ggplot(aes(x=unifm_prod_nm, fill=unifm_prod_nm))+
   geom_bar()+
   facet_wrap(~insurance_type)+
-  labs(title="Prescription Count by Insurer Type",
-       subtitle="SULFONAMIDES & TRIMETHOPRIM")+
   coord_flip()+
-  theme(legend.position = "none")
+  labs(title="Prescription Count by Insurer Type",
+      subtitle="SULFONAMIDES & TRIMETHOPRIM",
+      x="Antibiotics",
+       y="Prescription count")+
+  theme(legend.position = "none",
+        strip.text = element_text(size = 5),
+         axis.text = element_text(size = 7))
+
 
 payment %>%
-  filter(usc_lvl3_desc=="SULFONAMIDES & TRIMETHOPRIM",
-         !is.na(cust_prc_outlier))%>%
-  group_by(unifm_prod_nm)%>%
-  mutate(num=n())%>%
-  filter(num>100)%>%
-  ungroup()%>%
-  ggplot(aes(x=unifm_prod_nm, y=pat_share, color=unifm_prod_nm))+
-  geom_boxplot()+
-  facet_wrap(~insurance_type)+
+  filter(unifm_prod_nm %in% sulf_trim,
+         pri_spcl_desc %in% sulf_trim_spcl,
+         !is.na(cust_prc_outlier)) %>%
+  ggplot(aes(x = unifm_prod_nm, y = pat_share,
+             color = unifm_prod_nm)) +
+  geom_boxplot() +
+  facet_wrap(~pri_spcl_desc) +
+  coord_flip() +
   labs(title="Percentage of Patient Share",
-       subtitle="SULFONAMIDES & TRIMETHOPRIM")+
-  coord_flip()+
-  theme(legend.position = "none")
+       subtitle="SULFONAMIDES & TRIMETHOPRIM",
+       x="Antibiotics",
+       y="%Patient Share")+
+  theme(legend.position = "none",
+        strip.text = element_text(size = 5),
+         axis.text = element_text(size = 7))
 ```
 
+```{r}
+payment %>%
+  filter(unifm_prod_nm %in% ophthalmic,
+         !is.na(cust_prc_outlier))%>%
+  ggplot(aes(x=unifm_prod_nm, fill=unifm_prod_nm))+
+  geom_bar()+
+  facet_wrap(~insurance_type)+
+  coord_flip()+
+  labs(title="Prescription Count by Insurer Type",
+      subtitle="OPHTHALMIC ANTI-INFECTIVES",
+      x="Antibiotics",
+       y="Prescription count")+
+  theme(legend.position = "none",
+        strip.text = element_text(size = 5),
+         axis.text = element_text(size = 7))
+
+
+payment %>%
+  filter(unifm_prod_nm %in% ophthalmic,
+         pri_spcl_desc %in% ophthalmic_spcl,
+         !is.na(cust_prc_outlier)) %>%
+  ggplot(aes(x = unifm_prod_nm, y = pat_share,
+             color = unifm_prod_nm)) +
+  geom_boxplot() +
+  facet_wrap(~pri_spcl_desc) +
+  coord_flip() +
+  labs(title="Percentage of Patient Share",
+       subtitle="OPHTHALMIC ANTI-INFECTIVES",
+       x="Antibiotics",
+       y="%Patient Share")+
+  theme(legend.position = "none",
+        strip.text = element_text(size = 5),
+         axis.text = element_text(size = 7))
+```
+
+```{r}
+payment %>%
+  filter(unifm_prod_nm %in% otic,
+         !is.na(cust_prc_outlier))%>%
+  ggplot(aes(x=unifm_prod_nm, fill=unifm_prod_nm))+
+  geom_bar()+
+  facet_wrap(~insurance_type)+
+  coord_flip()+
+  labs(title="Prescription Count by Insurer Type",
+      subtitle="OTIC ANTI-INFECTIVES",
+      x="Antibiotics",
+       y="Prescription count")+
+  theme(legend.position = "none",
+        strip.text = element_text(size = 5),
+         axis.text = element_text(size = 7))
+
+
+payment %>%
+  filter(unifm_prod_nm %in% otic,
+         pri_spcl_desc %in% otic_spcl,
+         !is.na(cust_prc_outlier)) %>%
+  ggplot(aes(x = unifm_prod_nm, y = pat_share,
+             color = unifm_prod_nm)) +
+  geom_boxplot() +
+  facet_wrap(~pri_spcl_desc) +
+  coord_flip() +
+  labs(title="Percentage of Patient Share",
+       subtitle="OTIC ANTI-INFECTIVES",
+       x="Antibiotics",
+       y="%Patient Share")+
+  theme(legend.position = "none",
+        strip.text = element_text(size = 5),
+         axis.text = element_text(size = 7))
+```
 
 ### Distributions of self-paid perc & not involving self-paid at all
 
@@ -1191,75 +1315,37 @@ selfPay_cleaned <- left_join(payment_N,
           by=c("usc_lvl3_desc", "insurance_type", "age_cat", "unifm_prod_nm"))
 
 selfPay_cleaned<- selfPay_cleaned %>%
-  mutate(selfPay_perc = round(self_total/total*100, 3))
+  mutate(selfPay_perc = round(self_total/total*100, 3)) %>%
+  select(usc_lvl3_desc,unifm_prod_nm,insurance_type, age_cat, everything())
 ```
 
 ```{r}
-selfPay_cleaned_long<- selfPay_cleaned %>%   
+selfPay_sum<- selfPay_cleaned %>%   
   group_by(unifm_prod_nm) %>%
-   mutate(allAge_presc = sum(total, na.rm = TRUE),
-          allAge_selfPay = sum(self_total, na.rm = TRUE))%>%
-  pivot_longer(
-    cols = c(total, self_total),
-    names_to = "payment_type",
-    values_to = "presc_count"
-  )
+   summarize(`Total #Prescriptions` = sum(total, na.rm = TRUE),
+          `Total #Self-paid Prescriptions` = sum(self_total, na.rm = TRUE)) %>%
+  #filter(`Total #Prescriptions`>30 & `Total #Self-paid Prescriptions`>30) %>%
+  arrange(desc(`Total #Prescriptions`)) %>%
+  pivot_longer(cols = c(`Total #Prescriptions`, `Total #Self-paid Prescriptions`),
+               names_to = "payment_type",
+               values_to = "total_count")
 ```
 
 ```{r}
-#non-self-paid
-selfPay_cleaned_long %>%
-  filter(allAge_selfPay==0,
-         !is.na(presc_count)) %>%
- #View() %>%
-  ggplot(aes(x=unifm_prod_nm, 
-             y=presc_count, fill=insurance_type))+
-  geom_col()+
+selfPay_sum %>%
+  filter(unifm_prod_nm %in% c(antnfct_broad, antnfct_systemic, b_lactam, sulf_trim))%>%
+  ggplot(aes(x=reorder(unifm_prod_nm,total_count),
+             y=total_count, fill=payment_type))+
+  geom_col(position = "stack") +
+  coord_flip() +
   labs(
-    x = "Product",
-    y = "Prescription count",
+    x = "Antibiotics",
+    y = "%Self-Pay Prescriptions",
     fill = "Payment type",
-    title = "Antibiotic Prescriptions Covered Entirely by Third-Party Payers, by Insurer Type") +
-  coord_flip()+
+    title = "Percentage of Self-Paid Bills by Product") +
   theme(legend.position = "bottom",
         legend.key.size = unit(0.3, "cm"))
 
-selfPay_cleaned_long %>%
-  filter(allAge_selfPay==0,
-         !is.na(presc_count)) %>%
- #View() %>%
-  ggplot(aes(x=unifm_prod_nm, 
-             y=presc_count, fill=age))+
-  geom_col()+
-  labs(
-    x = "Product",
-    y = "Prescription count",
-    fill = "Payment type",
-    title = "Antibiotic Prescriptions Covered Entirely by Third-Party Payers, by Age Group") +
-  coord_flip()+
-  theme(legend.position = "bottom",
-        legend.key.size = unit(0.3, "cm"))
-
-```
-
-```{r}
-#self-paid and the percentage in total
-selfPay_cleaned_long %>%
-  filter(!is.na(presc_count)) %>%
-  group_by(usc_lvl3_desc, age_cat) %>%
-  slice_max(presc_count, n=5) %>%
- # View() %>%
-  ungroup()%>%
-  ggplot(aes(x=reorder(unifm_prod_nm, allAge_presc),
-             y=presc_count, fill=payment_type))+
-  geom_col(position = "stack") + 
- # geom_col(position = "fill") + 
-  labs(
-    x = "Product",
-    y = "Prescription count",
-    fill = "Payment type",
-    title = "Percentage of Self-Pay Prescriptions")+
-  coord_flip()
 ```
 
 ## make the summary table
