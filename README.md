@@ -4,7 +4,7 @@ Lab notebook: [Google doc](https://docs.google.com/document/d/19mV0Xfd7w4RDHHfD-
 
 Purpose: - Have a better understanding of antibiotic use in the U.S. with real-world data - Look for potential antibiotic overuse, which is associated with antibiotic resistance - Have an insight into the financial burden of antibiotics, which is indirectly associated with antibiotic resistance
 
-Data source: iqvia21 - provided by Rob
+Data source: iqvia21 - provided by Prof. Robert Dorit
 
 Analytic tool: SQL Workbench (raw data) + R (visualization & stats)
 
