@@ -40,6 +40,13 @@ usage_full <- usage_full %>%
       distinct(unifm_prod_nm, usc_lvl3_desc),
     by = c("antibiotic_name" = "unifm_prod_nm")
   )
+usage_full <- usage_full%>%
+  filter (patient_age >=0) %>%
+  mutate(age_cat = case_when(
+  patient_age < 18 ~ "Pediatrics",
+  patient_age >= 65 ~ "Elders",
+  TRUE ~ "Adults"
+  ))
 
 
 RX <- read_csv("RX_updated.csv")
@@ -269,7 +276,9 @@ patient_demographics %>%
 ```
 
 # Usage
+
 ## !!make top prescribed specialties for each category
+
 ```{r}
 top_spcl <- usage_full %>%
   filter(usc_lvl3_desc == "ANTNFCT SYSTEMIC, OTHER") %>%
@@ -344,6 +353,15 @@ top_spcl <- usage_full %>%
 vaginal_spcl<-top_spcl$provider_description
 ```
 
+```{r}
+#make a list of names
+top_specialty <- list(antnfct_systemic_spcl, antnfct_broad_spcl, b_lactam_spcl, ophthalmic_spcl, otic_spcl, oxazolidinones_spcl, sulf_trim_spcl, vaginal_spcl)
+
+for (i in seq_along(top_specialty)) {
+  cat(paste(top_specialty[[i]], collapse = ", "), "\n")
+}
+```
+
 ## Bar graphs: Distribution of Prescriptions by Provider (general)
 
 ```{r}
@@ -358,10 +376,17 @@ usage %>%
   geom_col() +
   coord_flip()+
   theme(axis.text.y = element_text(size = 6))+
-  labs(title = "Distribution of top-prescribed agents by provider",
-       subtitle = "Top 10 providers, all categories",
+  labs(title = "Distribution of agents by provider",
+       subtitle = "Top 10 providers, all antibiotic categories",
        y="Prescription Volume",
        x="Provider")
+
+usage %>%
+  group_by(provider_description) %>%
+  summarise(total=sum(count)) %>%
+  mutate(perc=total/sum(total)*100)%>%
+  slice_max(n=10,
+            order_by = total)
 ```
 
 ```{r}
@@ -369,6 +394,7 @@ usage %>%
   filter(antibiotic_name  %in%  antnfct_systemic)%>%
   group_by(provider_description) %>%
   summarise(total=sum(count)) %>%
+  mutate(perc=total/sum(total)*100)%>%
   slice_max(n=10,
             order_by = total)%>%
 ggplot(aes(x = reorder(provider_description, -total),
@@ -387,6 +413,7 @@ usage %>%
   filter(antibiotic_name  %in%  antnfct_broad)%>%
   group_by(provider_description) %>%
   summarise(total=sum(count)) %>%
+  mutate(perc=total/sum(total)*100)%>%
   slice_max(n=10,
             order_by = total)%>%
 ggplot(aes(x = reorder(provider_description, -total),
@@ -400,12 +427,11 @@ ggplot(aes(x = reorder(provider_description, -total),
     y="Prescription Volume",
     x="Provider")
 
-
-
 usage %>%
   filter(antibiotic_name  %in%  b_lactam)%>%
   group_by(provider_description) %>%
   summarise(total=sum(count)) %>%
+  mutate(perc=total/sum(total)*100)%>%
   slice_max(n=10,
             order_by = total)%>%
 ggplot(aes(x = reorder(provider_description, -total),
@@ -424,6 +450,7 @@ usage %>%
   filter(antibiotic_name  %in%  sulf_trim)%>%
   group_by(provider_description) %>%
   summarise(total=sum(count)) %>%
+  mutate(perc=total/sum(total)*100)%>%
   slice_max(n=10,
             order_by = total)%>%
 ggplot(aes(x = reorder(provider_description, -total),
@@ -442,6 +469,7 @@ usage %>%
   filter(antibiotic_name  %in%  ophthalmic)%>%
   group_by(provider_description) %>%
   summarise(total=sum(count)) %>%
+  mutate(perc=total/sum(total)*100)%>%
   slice_max(n=10,
             order_by = total)%>%
 ggplot(aes(x = reorder(provider_description, -total),
@@ -460,6 +488,7 @@ usage %>%
   filter(antibiotic_name  %in%  otic)%>%
   group_by(provider_description) %>%
   summarise(total=sum(count)) %>%
+  mutate(perc=total/sum(total)*100)%>%
   slice_max(n=10,
             order_by = total)%>%
 ggplot(aes(x = reorder(provider_description, -total),
@@ -478,6 +507,7 @@ usage %>%
   filter(antibiotic_name  %in%  oxazolidinones)%>%
   group_by(provider_description) %>%
   summarise(total=sum(count)) %>%
+  mutate(perc=total/sum(total)*100)%>%
   slice_max(n=10,
             order_by = total)%>%
 ggplot(aes(x = reorder(provider_description, -total),
@@ -497,6 +527,7 @@ usage %>%
   filter(antibiotic_name  %in%  vaginal)%>%
   group_by(provider_description) %>%
   summarise(total=sum(count)) %>%
+  mutate(perc=total/sum(total)*100)%>%
   slice_max(n=10,
             order_by = total)%>%
 ggplot(aes(x = reorder(provider_description, -total),
@@ -511,7 +542,7 @@ ggplot(aes(x = reorder(provider_description, -total),
     x="Provider")
 ```
 
-##bar graphs: Distribution of Prescriptions by Provider and Age
+##Bar graphs: Distribution of Prescriptions by Provider and Age
 
 ```{r}
 usage_new <- usage_full %>%
@@ -1340,9 +1371,9 @@ selfPay_sum %>%
   coord_flip() +
   labs(
     x = "Antibiotics",
-    y = "%Self-Pay Prescriptions",
+    y = "#Prescriptions",
     fill = "Payment type",
-    title = "Percentage of Self-Paid Bills by Product") +
+    title = "Proportion of Self-Paid Bills by Product") +
   theme(legend.position = "bottom",
         legend.key.size = unit(0.3, "cm"))
 

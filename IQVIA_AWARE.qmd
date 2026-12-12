@@ -45,6 +45,8 @@ RX <- unfiltered %>%
       age_cat) %>%
   filter(rx_dosage_amt > 0)
 
+RX_DDD_comb_export<-read_csv("RX_DDD_comb_export.csv")
+
 ```
 
 ```{r}
@@ -298,4 +300,14 @@ noAMOXICILLIN%>%
 #rm(list = c("awareGlobal_A", "awareGlobal_R", "unfiltered", "WHO_catCombine", "AWARE"))
 ```
 
-# 
+# Assess the %ACCESS
+```{r}
+RX_DDD_comb_export<-left_join(RX_DDD_comb_export, select(RX_labeled, unifm_prod_nm, Class, AWARE_Cat2025), by="unifm_prod_nm")
+
+RX_DDD_comb_export %>%
+  filter(!is.na(AWARE_Cat2025))%>%
+  group_by(AWARE_Cat2025) %>%
+  summarise(totalDDD=sum(totalDDD))%>%
+  mutate(perc=totalDDD/sum(totalDDD)*100)
+```
+
